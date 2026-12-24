@@ -16,7 +16,7 @@ static float fx_page(Graphics& g, const Font& f, float x, float y, float w, bool
         text(g, f, p.name, rn, gray(on ? 170 : 90), StringAlignmentFar); g.FillRectangle(&b, rv); g.FillRectangle(&b, rb); auto at = [&](double v) { return rb.X + rb.Width * (float)((v - p.lo) / (p.hi - p.lo)); }; float z0 = at(std::clamp(0.0, p.lo, p.hi)), z = at(g_fx.v[i]); g.FillRectangle(&q, std::min(z0, z), rb.Y, fabsf(z - z0), rb.Height); g.FillEllipse(&kn, z - 4.5f * s, rb.Y - 2.5f * s, 9 * s, 9 * s);
         wchar_t t[32]; swprintf(t, 32, p.whole ? L"%.0f" : L"%.1f", g_fx.v[i]); text(g, f, t, rv, gray(on ? 235 : 90)); if (on) { add_hit(XSLIDE, i, RectF(r.X, r.Y, rv.X - r.X - 2 * s, row)); add_hit(XVALUE, i, rv); }
     }
-    float end = ry + 28 * s + row * k.n; if (k.note) { Gdiplus::StringFormat sf; SolidBrush b(gray(on ? 150 : 90)); g.DrawString(k.note, -1, &f, RectF(rx, end, sw, 36 * s), &sf, &b); end += 38 * s; }
+    float end = ry + 28 * s + row * k.n; if (k.note) { Gdiplus::StringFormat sf; SolidBrush b(gray(on ? 150 : 90)); g.DrawString(Tr(k.note), -1, &f, RectF(rx, end, sw, 36 * s), &sf, &b); end += 38 * s; }
     return std::max(py, end);
 }
 static void fx_press(const Hit& h, POINT p, bool dbl) {

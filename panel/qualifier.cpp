@@ -102,8 +102,8 @@ static void begin(Kind k, int i, POINT p) { g_target = grade_link().id; g_v0 = g
 static void add_path(POINT a, POINT b) { double d = hypot(b.x - a.x, b.y - a.y); int n = std::max(1, (int)(d / 2)); for (int i = 1; i <= n; i++) { PointF p((float)(a.x + (b.x - a.x) * i / (double)n), (float)(a.y + (b.y - a.y) * i / (double)n)); qk::Hsl c; if (g_pts.size() < 20000 && pick(p, c)) g_pts.push_back(c); } g_path.push_back(PointF((float)b.x, (float)b.y)); }
 static void preset(int i) { static const double p[7][6] = { { 0, 50, 20, 100, 0, 100 }, { 60, 40, 20, 100, 0, 100 }, { 120, 70, 15, 100, 0, 100 }, { 180, 50, 15, 100, 0, 100 }, { 225, 70, 15, 100, 0, 100 }, { 300, 60, 15, 100, 0, 100 }, { 22, 30, 15, 70, 15, 95 } }; const double* a = p[i]; g_v["qh"] = a[0]; g_v["qw"] = a[1]; g_v["s0"] = a[2]; g_v["s1"] = a[3]; g_v["l0"] = a[4]; g_v["l1"] = a[5]; g_v["qon"] = g_v["qhn"] = g_v["qsn"] = g_v["qln"] = 1; commit(); }
 static void menu(POINT p) {
-    if (!grade_link().id) return; HMENU m = CreatePopupMenu(), q = CreatePopupMenu(); static const wchar_t* n[7] = { L"赤", L"黄", L"緑", L"シアン", L"青", L"マゼンタ", L"肌の色" }; for (int i = 0; i < 7; i++) AppendMenuW(q, MF_STRING, 10 + i, n[i]); int v = grade_link().view;
-    AppendMenuW(m, MF_POPUP, (UINT_PTR)q, L"色を指定して選ぶ"); AppendMenuW(m, MF_SEPARATOR, 0, nullptr); AppendMenuW(m, MF_STRING | (v == 2 ? MF_CHECKED : 0), 1, L"選択範囲を表示（範囲外を灰色）\tShift+H"); AppendMenuW(m, MF_STRING | (v == 1 ? MF_CHECKED : 0), 2, L"選択範囲を白黒で表示\tAlt+Shift+H"); AppendMenuW(m, MF_SEPARATOR, 0, nullptr); AppendMenuW(m, MF_STRING, 3, L"映像を全体表示"); AppendMenuW(m, MF_STRING, 4, L"クオリファイアーをリセット");
+    if (!grade_link().id) return; HMENU m = CreatePopupMenu(), q = CreatePopupMenu(); static const wchar_t* n[7] = { L"赤", L"黄", L"緑", L"シアン", L"青", L"マゼンタ", L"肌の色" }; for (int i = 0; i < 7; i++) TrAppendMenu(q, MF_STRING, 10 + i, n[i]); int v = grade_link().view;
+    TrAppendMenu(m, MF_POPUP, (UINT_PTR)q, L"色を指定して選ぶ"); TrAppendMenu(m, MF_SEPARATOR, 0, nullptr); TrAppendMenu(m, MF_STRING | (v == 2 ? MF_CHECKED : 0), 1, L"選択範囲を表示（範囲外を灰色）\tShift+H"); TrAppendMenu(m, MF_STRING | (v == 1 ? MF_CHECKED : 0), 2, L"選択範囲を白黒で表示\tAlt+Shift+H"); TrAppendMenu(m, MF_SEPARATOR, 0, nullptr); TrAppendMenu(m, MF_STRING, 3, L"映像を全体表示"); TrAppendMenu(m, MF_STRING, 4, L"クオリファイアーをリセット");
     ClientToScreen(g_wnd, &p); int c = TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON, p.x, p.y, 0, g_wnd, nullptr); DestroyMenu(m); if (!grade_link().id) return;
     if (c >= 10) preset(c - 10); if (c == 1) grade_set_view(v == 2 ? 0 : 2); if (c == 2) grade_set_view(v == 1 ? 0 : 1); if (c == 3) { g_zoom = 1; g_pan = PointF(); redraw(); } if (c == 4) { g_v = qk::defaults(); commit(); }
 }
@@ -172,7 +172,7 @@ static LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 }
 void qualifier_register(HOST_APP_TABLE* host, EDIT_HANDLE* edit, HINSTANCE inst) {
     g_ed = edit; WNDCLASSEXW wc{ sizeof(wc) }; wc.style = CS_DBLCLKS; wc.lpszClassName = L"ColorGradeQualifier"; wc.lpfnWndProc = proc; wc.hInstance = inst; wc.hCursor = LoadCursorW(nullptr, IDC_ARROW); if (!RegisterClassExW(&wc)) return;
-    HWND h = CreateWindowExW(0, wc.lpszClassName, kName, WS_POPUP, 0, 0, 760, 400, nullptr, nullptr, inst, nullptr); if (!h) return; g_wnd = h; host->register_window_client(kName, h);
+    HWND h = CreateWindowExW(0, wc.lpszClassName, kName, WS_POPUP, 0, 0, 760, 400, nullptr, nullptr, inst, nullptr); if (!h) return; g_wnd = h; host->register_window_client(Tr(kName), h);
     for (EVENT_TYPE e : { EVENT_TYPE::UPDATE_OBJECT, EVENT_TYPE::CHANGE_EDIT_FRAME, EVENT_TYPE::CHANGE_EDIT_SCENE, EVENT_TYPE::CHANGE_EDIT_STATE, EVENT_TYPE::CHANGE_FOCUS_OBJECT })
         host->register_event_listener(e, nullptr, [](void*) { HWND h = g_wnd; if (h && !g_posted.exchange(true)) PostMessageW(h, WM_CHANGED, 0, 0); });
 }

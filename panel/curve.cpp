@@ -93,11 +93,11 @@ static void draw(Graphics& g, int W, int H) {
     }
     wchar_t t[96] = L"クリックで点を追加（Shift: 形を保つ）、右クリックで削除";
     if (g_sel >= 0) { Pt p = g_pts[g_tab][g_sel];
-        if (g_tab < 4) swprintf(t, 96, L"入力 %.1f%%  →  出力 %.1f%%", p.x * 100, p.y * 100);
-        else if (g_tab == 4) swprintf(t, 96, L"色相 %.0f°  →  %+.1f°", p.x * 360, (p.y - 0.5) * 120);
-        else if (g_tab == 5) swprintf(t, 96, L"色相 %.0f°  →  彩度 %.0f%%", p.x * 360, p.y * 200);
-        else if (g_tab > 6) swprintf(t, 96, L"%ls %.0f%%  →  彩度 %.0f%%", g_tab == 7 ? L"輝度" : L"彩度", p.x * 100, p.y * 200);
-        else swprintf(t, 96, L"色相 %.0f°  →  明るさ %+.2f EV", p.x * 360, (p.y - 0.5) * 4); }
+        if (g_tab < 4) swprintf(t, 96, Tr(L"入力 %.1f%%  →  出力 %.1f%%"), p.x * 100, p.y * 100);
+        else if (g_tab == 4) swprintf(t, 96, Tr(L"色相 %.0f°  →  %+.1f°"), p.x * 360, (p.y - 0.5) * 120);
+        else if (g_tab == 5) swprintf(t, 96, Tr(L"色相 %.0f°  →  彩度 %.0f%%"), p.x * 360, p.y * 200);
+        else if (g_tab > 6) swprintf(t, 96, Tr(L"%ls %.0f%%  →  彩度 %.0f%%"), g_tab == 7 ? Tr(L"輝度") : Tr(L"彩度"), p.x * 100, p.y * 200);
+        else swprintf(t, 96, Tr(L"色相 %.0f°  →  明るさ %+.2f EV"), p.x * 360, (p.y - 0.5) * 4); }
     text(g, f, t, RectF(m, H - foot, W - 2 * m, foot), gray(165), StringAlignmentNear);
 }
 
@@ -166,5 +166,5 @@ void curve_register(HOST_APP_TABLE* host, EDIT_HANDLE* edit, HINSTANCE inst) {
     WNDCLASSEXW wc{ sizeof(wc) }; wc.style = CS_DBLCLKS; wc.lpszClassName = L"ColorGradeCurve"; wc.lpfnWndProc = proc; wc.hInstance = inst; wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
     if (!RegisterClassExW(&wc)) return;
     g_wnd = CreateWindowExW(0, wc.lpszClassName, kName, WS_POPUP, 0, 0, 420, 360, nullptr, nullptr, inst, nullptr);
-    if (g_wnd) host->register_window_client(kName, g_wnd);
+    if (g_wnd) host->register_window_client(Tr(kName), g_wnd);
 }

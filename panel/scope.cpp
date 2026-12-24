@@ -114,7 +114,7 @@ static void draw(Graphics& g, int W, int H) {
         bool on = g_mode >> m & 1; n += on; RectF r(x, 3 * s, bw, top - 6 * s); 
         tab(g, f, kMode[m], r, on, true, s); g_btn[m] = { (LONG)r.X, 0, (LONG)r.GetRight(), (LONG)top }; x += bw + 2 * s;
     }
-    if (g_gain != 1) { wchar_t t[32]; swprintf(t, 32, L"明るさ %.2f", g_gain); text(g, f, t, RectF(x + pad, 0, 90 * s, top), gray(150), StringAlignmentNear); }
+    if (g_gain != 1) { wchar_t t[32]; swprintf(t, 32, Tr(L"明るさ %.2f"), g_gain); text(g, f, t, RectF(x + pad, 0, 90 * s, top), gray(150), StringAlignmentNear); }
     RectF a(0, top, (float)W, H - top); if (a.Height < 20) return;
     if (!n || !g_has) { text(g, f, n ? L"映像を待っています" : L"上のボタンで表示するスコープを選んでください", a, gray(130)); return; }
     // 1つ1つが 3:2 に近くなる列数を選ぶ
@@ -164,7 +164,7 @@ void scope_register(HOST_APP_TABLE* host, EDIT_HANDLE* edit, HINSTANCE inst) {
     WNDCLASSEXW wc{ sizeof(wc) }; wc.style = CS_DBLCLKS; wc.lpszClassName = L"ColorGradeScope"; wc.lpfnWndProc = proc; wc.hInstance = inst; wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
     if (!RegisterClassExW(&wc)) return;
     HWND h = CreateWindowExW(0, wc.lpszClassName, kName, WS_POPUP, 0, 0, 640, 300, nullptr, nullptr, inst, nullptr); if (!h) return;
-    g_wnd = h; host->register_window_client(kName, h);
+    g_wnd = h; host->register_window_client(Tr(kName), h);
     for (EVENT_TYPE e : { EVENT_TYPE::UPDATE_OBJECT, EVENT_TYPE::CHANGE_EDIT_FRAME, EVENT_TYPE::CHANGE_EDIT_SCENE, EVENT_TYPE::CHANGE_EDIT_STATE })
         host->register_event_listener(e, nullptr, [](void*) { HWND h = g_wnd; if (h && !g_changed.exchange(true)) PostMessageW(h, WM_CHANGED, 0, 0); });
 }

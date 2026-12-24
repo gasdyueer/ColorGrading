@@ -13,6 +13,8 @@ out.parent.mkdir(exist_ok=True)
 with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
     z.write(dll, "Plugin/ColorGradePanel.aux2")
     z.write(here / "カラーグレーディング.anm2", "Script/カラーグレーディング.anm2")
+    for lang in sorted((here / "Language").glob("*.aul2")):
+        z.write(lang, f"Language/{lang.name}")
     z.write(here / "LICENSE", "licenses/LICENSE.txt")
     z.write(here / "panel/sdk/license.txt", "licenses/AviUtl2_SDK_license.txt")
     z.writestr("package.ini", crlf(f"[package]\nid=ColorGrading.ja\nname=カラーグレーディング\ninformation=カラーグレーディング v{VER}\n").encode("utf-8"))

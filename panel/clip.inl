@@ -8,7 +8,7 @@ static int clip_count() { std::vector<ng::Raw> r; for (auto& n : g_clip) { ng::R
 
 // 結果を知らせる小さい札。操作の邪魔をしないよう、数秒で消える
 static void clip_say(const std::wstring& s) {
-    static HWND w = nullptr; static std::wstring t; t = s; static const wchar_t* cls = L"ColorGradeTip";
+    static HWND w = nullptr; static std::wstring t; t = Tr(s.c_str()); static const wchar_t* cls = L"ColorGradeTip";
     if (!w) {
         WNDCLASSEXW wc{ sizeof(wc) }; wc.lpszClassName = cls; wc.hInstance = g_inst;
         wc.lpfnWndProc = [](HWND h, UINT m, WPARAM a, LPARAM b) -> LRESULT {
@@ -58,7 +58,7 @@ void clip_copy() {
             return;
         } });
     if (!ok || p.r.empty()) return clip_say(ok ? L"カラーグレーディングの付いた物を選んでからコピーしてください" : L"コピーできませんでした"); // 前にコピーした物は残す
-    g_clip = std::move(p.r); g_clipSections = p.sec; clip_say(L"カラグレをコピーしました（ノード " + std::to_wstring(clip_count()) + L"個）");
+    g_clip = std::move(p.r); g_clipSections = p.sec; clip_say(std::wstring(Tr(L"カラグレをコピーしました（ノード ")) + std::to_wstring(clip_count()) + Tr(L"個）"));
 }
 void clip_paste() {
     if (g_clip.empty()) return clip_say(L"先に、元にする動画で「カラグレをコピー」を選んでください"); if (!host_editing()) return clip_say(L"再生中や出力中は貼り付けられません");
@@ -81,7 +81,7 @@ void clip_paste() {
             }
             p.done++;
         } });
-    if (ok && p.done) clip_say(L"カラグレを貼り付けました" + (p.done > 1 ? L"（" + std::to_wstring(p.done) + L"個）" : std::wstring())); // 音声など、付けられない物が混ざっていても知らせない
+    if (ok && p.done) clip_say(std::wstring(Tr(L"カラグレを貼り付けました")) + (p.done > 1 ? std::wstring(Tr(L"（")) + std::to_wstring(p.done) + Tr(L"個）") : std::wstring())); // 音声など、付けられない物が混ざっていても知らせない
     else clip_say(ok && p.bad ? L"ここには貼り付けられません（動画や画像を選んでください）" : ok ? L"貼り付ける動画を選んでください" : L"貼り付けられませんでした"); refresh();
 }
 
@@ -97,7 +97,7 @@ void nodeclip_copy(const std::set<int>& ids) {
         for (int id : *p.ids) if (const ng::Node* a = g_graph.get(id)) for (EFFECT_HANDLE f : fx) if (e->get_effect_id(f) == a->fx) p.r.push_back({ *a, clip_read(e, f, *p.k, at) }); });
     if (p.r.size() == 1 && p.r[0].n.mixer()) return clip_say(L"ミキサーだけはコピーできません。前のノードも一緒に選んでください");
     if (!ok || p.r.empty()) return clip_say(L"コピーするノードを選んでください");
-    g_nclip = std::move(p.r); g_nclipSections = p.sec; g_nclipObj = g_object; clip_say(g_nclip.size() > 1 ? L"ノードを" + std::to_wstring(g_nclip.size()) + L"個コピーしました" : L"ノードをコピーしました");
+    g_nclip = std::move(p.r); g_nclipSections = p.sec; g_nclipObj = g_object; clip_say(g_nclip.size() > 1 ? std::wstring(Tr(L"ノードを")) + std::to_wstring(g_nclip.size()) + Tr(L"個コピーしました") : std::wstring(Tr(L"ノードをコピーしました")));
 }
 static bool nclip_same(EDIT_SECTION* e, OBJECT_HANDLE o) { return !e->get_object_section_num || e->get_object_section_num(o) == g_nclipSections; }
 void nodeclip_add(int cur) { // 新しいノードとして cur の後ろに足す。中のつながりは保つ

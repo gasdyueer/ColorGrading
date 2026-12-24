@@ -62,3 +62,12 @@ Windows 10 / 11 (64bit)、AviUtl ExEdit2 version 2.1.23 以降。ほかのソフ
 MIT License です。無料で使えます。
 
 動画や設定を外部へ送ることはありません。ほかの映像編集ソフトの公式とは関係ありません。
+
+## 简体中文 (zh-CN)
+
+本分支在原版基础上加入了简体中文翻译。面板插件已接入 AviUtl2 的语言接口（`config->translate`），界面会跟随 AviUtl2 的语言设置自动切换。
+
+- `Language\zh.ColorGradePanel.aul2` … 面板界面（色轮、曲线、节点编辑器、窗口面板、限定器、示波器等）
+- `Language\zh.カラーグレーディング.aul2` … 效果脚本的滤镜名与参数名
+
+安装方式同原版：把 `Plugin`、`Script`、`Language` 三个文件夹放进 `C:\ProgramData\aviutl2`，并确认 AviUtl2 的语言设置为「简体中文」。想改某个词时，直接改这两个 `.aul2` 等号右侧的文字即可（同一个词在脚本和面板的两份文件里要一起改，名字才能对上）。

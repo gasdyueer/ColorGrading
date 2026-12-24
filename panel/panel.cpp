@@ -20,6 +20,8 @@
 #include "fx_core.h"
 using namespace Gdiplus;
 
+static CONFIG_HANDLE* g_config = nullptr;
+LPCWSTR Tr(LPCWSTR s) { if (!s) return s; return g_config && g_config->translate ? g_config->translate(g_config, s) : s; }
 static const wchar_t* const kEffect = L"カラーグレーディング";
 static const wchar_t* const kTitle = L"カラーグレーディング";
 static const UINT WM_REFRESH = WM_APP + 1, WM_AUTO = WM_APP + 2;
@@ -97,7 +99,7 @@ static void set_lut(const std::string& path) {
     g_lut = path; g_lutBad = false; g_lutText.clear(); if (path.empty()) return;
     auto l = lut_load(path); g_lutBad = !l->error.empty();
     std::wstring w = widen(path); g_lutText = w.substr(w.find_last_of(L"\\/") + 1);
-    g_lutText += g_lutBad ? L"（" + widen(l->error) + L"）" : L"  " + (l->n3 ? std::to_wstring(l->n3) + L"³" : L"1D " + std::to_wstring(l->n1));
+    g_lutText += g_lutBad ? L"（" + std::wstring(Tr(widen(l->error).c_str())) + L"）" : L"  " + (l->n3 ? std::to_wstring(l->n3) + L"³" : L"1D " + std::to_wstring(l->n1));
 }
 
 static unsigned used_flags(EDIT_SECTION* e, EFFECT_HANDLE f) { // ノードに表示する印
@@ -465,7 +467,7 @@ static void draw(Graphics& g, int W, int H) {
     g_hits.erase(std::remove_if(g_hits.begin(), g_hits.end(), [&](Hit& h) { return h.rc.bottom <= head; }), g_hits.end());
     size_t body = g_hits.size(); static const wchar_t* pn[7] = { L"ホイール", L"ログ", L"ミキサー", L"ディテール", L"ノイズ", L"エフェクト", L"自動" }; static const float pw[7] = { 50, 32, 50, 58, 38, 58, 34 }; const bool tabs = W >= 616 * s; const float tw = (tabs ? 336 : 28) * s; float x = pad, by = 4 * s, bh2 = head - 8 * s;
     if (!g_graph.n.empty()) {
-        const ng::Node* a = g_graph.get(grade_current()); wchar_t t[32]; swprintf(t, 32, L"ノード %02d", a ? g_graph.number(a->id) : 0); std::wstring name = !a ? L"" : a->mixer() ? L"ミキサー" : a->label.empty() ? t : std::wstring(t) + L"  " + widen(a->label);
+        const ng::Node* a = g_graph.get(grade_current()); wchar_t t[32]; swprintf(t, 32, Tr(L"ノード %02d"), a ? g_graph.number(a->id) : 0); std::wstring name = !a ? L"" : a->mixer() ? Tr(L"ミキサー") : a->label.empty() ? t : std::wstring(t) + L"  " + widen(a->label);
         button(g, small_, L"◀", RectF(x, by, 18 * s, bh2), PREV, 0, true); x += 20 * s; button(g, small_, L"▶", RectF(x, by, 18 * s, bh2), NEXT, 0, true); x += 22 * s;
         RectF mb; g.MeasureString(name.c_str(), -1, &font, PointF(0, 0), &mb); float nw = std::min(mb.Width + 3 * s, std::clamp(W - x - 136 * s - tw, 50 * s, 220 * s)); text(g, font, name.c_str(), RectF(x, by, nw, bh2), gray(225), StringAlignmentNear); x += nw + 2 * s; // ＋は名前のすぐ右
         button(g, small_, L"＋", RectF(x, by, 22 * s, bh2), ADD, 0, true); x += 30 * s;
@@ -491,8 +493,8 @@ static void open_lut() {
     int64_t id = g_effect; std::wstring cur = widen(g_lut); wchar_t file[2048] = L"", dir[1024] = L"", ini[1024];
     GetModuleFileNameW(g_inst, ini, 1024); PathRenameExtensionW(ini, L".ini"); GetPrivateProfileStringW(L"LUT", L"dir", L"", dir, 1024, ini);
     if (!cur.empty()) { std::wstring d = cur.substr(0, cur.find_last_of(L"\\/")); wcsncpy_s(dir, d.c_str(), _TRUNCATE); }
-    OPENFILENAMEW o{ sizeof(o) }; o.hwndOwner = g_edit->get_host_app_window ? g_edit->get_host_app_window() : nullptr; o.lpstrFilter = L"LUT (*.cube)\0*.cube\0すべてのファイル\0*.*\0"; o.lpstrFile = file; o.nMaxFile = 2048; o.lpstrInitialDir = *dir ? dir : nullptr;
-    o.lpstrTitle = L"LUTを選択"; o.Flags = OFN_FILEMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR | OFN_EXPLORER;
+    OPENFILENAMEW o{ sizeof(o) }; o.hwndOwner = g_edit->get_host_app_window ? g_edit->get_host_app_window() : nullptr; std::wstring filter = TrFilters({ L"LUT (*.cube)", L"*.cube", L"すべてのファイル", L"*.*" }); o.lpstrFilter = filter.c_str(); o.lpstrFile = file; o.nMaxFile = 2048; o.lpstrInitialDir = *dir ? dir : nullptr;
+    o.lpstrTitle = Tr(L"LUTを選択"); o.Flags = OFN_FILEMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR | OFN_EXPLORER;
     if (!GetOpenFileNameW(&o)) return;
     std::wstring f = file; WritePrivateProfileStringW(L"LUT", L"dir", f.substr(0, f.find_last_of(L"\\/")).c_str(), ini);
     apply_lut(id, narrow(f));
@@ -520,17 +522,17 @@ static bool bake_write(const Bake& p, const std::wstring& path, int n) {
 }
 static std::wstring bake_note(const Bake& p) { // LUTに入れられなかったもの
     std::wstring t; std::vector<char> sk(p.fx.size()); bake::run(p.fx, { .5, .4, .3 }, &sk); std::wstring n; for (size_t i = 0; i < sk.size(); i++) if (sk[i]) { wchar_t b[8]; swprintf(b, 8, L"%02d", p.num[i]); n += (n.empty() ? L"" : L"、") + std::wstring(b); }
-    if (!n.empty()) t += L"\n・ノード " + n + L"：パワーウィンドウで範囲を絞った調整"; if (p.vignette) t += L"\n・ビネット"; if (p.around) t += L"\n・ぼかし、シャープ、ミッドトーンディテール"; if (p.noise) t += L"\n・ノイズ除去"; if (p.effect) t += L"\n・エフェクト（グローなど）"; if (p.matte) t += L"\n・クオリファイアーのマットの仕上げのうち、クリーンとぼかし"; if (!t.empty()) t = L"\n\nLUTは色だけを変えるファイルなので、場所によって変わる次の調整は入っていません。" + t;
-    if (p.anim) t += L"\n\n時間で動く値は、今のフレームの値を使いました。"; return t;
+    if (!n.empty()) t += std::wstring(Tr(L"\n・ノード ")) + n + Tr(L"：パワーウィンドウで範囲を絞った調整"); if (p.vignette) t += Tr(L"\n・ビネット"); if (p.around) t += Tr(L"\n・ぼかし、シャープ、ミッドトーンディテール"); if (p.noise) t += Tr(L"\n・ノイズ除去"); if (p.effect) t += Tr(L"\n・エフェクト（グローなど）"); if (p.matte) t += Tr(L"\n・クオリファイアーのマットの仕上げのうち、クリーンとぼかし"); if (!t.empty()) t = std::wstring(Tr(L"\n\nLUTは色だけを変えるファイルなので、場所によって変わる次の調整は入っていません。")) + t;
+    if (p.anim) t += Tr(L"\n\n時間で動く値は、今のフレームの値を使いました。"); return t;
 }
 static void save_lut() {
-    HWND own = g_edit->get_host_app_window ? g_edit->get_host_app_window() : nullptr; Bake p = bake_read(); auto say = [&](const std::wstring& t, UINT i) { MessageBoxW(own, t.c_str(), L"LUTの書き出し", i); }; if (!p.ok) return;
+    HWND own = g_edit->get_host_app_window ? g_edit->get_host_app_window() : nullptr; Bake p = bake_read(); auto say = [&](const std::wstring& t, UINT i) { TrMessageBox(own, t.c_str(), L"LUTの書き出し", i); }; if (!p.ok) return;
     if (p.bypass) return say(L"グレードがオフか、ノードの接続が途切れているため、書き出す色調がありません。", MB_ICONWARNING);
-    wchar_t file[2048] = L"カラグレ.cube", dir[1024] = L"", ini[1024]; GetModuleFileNameW(g_inst, ini, 1024); PathRenameExtensionW(ini, L".ini"); GetPrivateProfileStringW(L"LUT", L"save", L"", dir, 1024, ini); if (!*dir) GetPrivateProfileStringW(L"LUT", L"dir", L"", dir, 1024, ini);
-    OPENFILENAMEW o{ sizeof(o) }; o.hwndOwner = own; o.lpstrFilter = L"標準 33点 (*.cube)\0*.cube\0高精度 65点 (*.cube)\0*.cube\0"; o.nFilterIndex = 1; o.lpstrFile = file; o.nMaxFile = 2048; o.lpstrInitialDir = *dir ? dir : nullptr; o.lpstrDefExt = L"cube"; o.lpstrTitle = L"今の色調をLUTとして書き出す"; o.Flags = OFN_OVERWRITEPROMPT | OFN_HIDEREADONLY | OFN_NOCHANGEDIR | OFN_EXPLORER | OFN_PATHMUSTEXIST;
+    wchar_t file[2048] = L"color_grade.cube", dir[1024] = L"", ini[1024]; GetModuleFileNameW(g_inst, ini, 1024); PathRenameExtensionW(ini, L".ini"); GetPrivateProfileStringW(L"LUT", L"save", L"", dir, 1024, ini); if (!*dir) GetPrivateProfileStringW(L"LUT", L"dir", L"", dir, 1024, ini);
+    OPENFILENAMEW o{ sizeof(o) }; o.hwndOwner = own; std::wstring filter = TrFilters({ L"標準 33点 (*.cube)", L"*.cube", L"高精度 65点 (*.cube)", L"*.cube" }); o.lpstrFilter = filter.c_str(); o.nFilterIndex = 1; o.lpstrFile = file; o.nMaxFile = 2048; o.lpstrInitialDir = *dir ? dir : nullptr; o.lpstrDefExt = L"cube"; o.lpstrTitle = Tr(L"今の色調をLUTとして書き出す"); o.Flags = OFN_OVERWRITEPROMPT | OFN_HIDEREADONLY | OFN_NOCHANGEDIR | OFN_EXPLORER | OFN_PATHMUSTEXIST;
     if (!GetSaveFileNameW(&o)) return; std::wstring f = file; WritePrivateProfileStringW(L"LUT", L"save", f.substr(0, f.find_last_of(L"\\/")).c_str(), ini);
-    HCURSOR c = SetCursor(LoadCursorW(nullptr, IDC_WAIT)); bool ok = bake_write(p, f, o.nFilterIndex == 2 ? 65 : 33); SetCursor(c); if (!ok) return say(L"書き出せませんでした。保存先を確かめてください。\n" + f, MB_ICONWARNING);
-    say(L"LUTを書き出しました。\n" + f + bake_note(p), MB_ICONINFORMATION);
+    HCURSOR c = SetCursor(LoadCursorW(nullptr, IDC_WAIT)); bool ok = bake_write(p, f, o.nFilterIndex == 2 ? 65 : 33); SetCursor(c); if (!ok) return say(std::wstring(Tr(L"書き出せませんでした。保存先を確かめてください。\n")) + f, MB_ICONWARNING);
+    say(std::wstring(Tr(L"LUTを書き出しました。\n")) + f + bake_note(p), MB_ICONINFORMATION);
 }
 
 #include "auto.inl"
@@ -571,7 +573,7 @@ static void press(const Hit& hit, POINT p, bool dbl, bool ctrl, bool shift) {
     case LUT_NEXT: step_lut(1); return;
     case LUT_SAVE: save_lut(); return;
     case PAGE: g_page = h.i; g_scroll = 0; auto_changed(); InvalidateRect(g_hwnd, nullptr, FALSE); return;
-    case PAGE_MENU: { static const wchar_t* n[7] = { L"プライマリーホイール", L"ログホイール", L"RGBミキサー", L"ディテールとソフトクリップ", L"ノイズ除去", L"エフェクト", L"自動" }; HMENU m = CreatePopupMenu(); for (int i : { 6, 0, 1, 2, 3, 4, 5 }) AppendMenuW(m, MF_STRING | (i == g_page ? MF_CHECKED : 0), i + 1, n[i]); POINT q{ h.rc.left, h.rc.bottom }; ClientToScreen(g_hwnd, &q); int c = TrackPopupMenu(m, TPM_RETURNCMD, q.x, q.y, 0, g_hwnd, nullptr); DestroyMenu(m); if (c) { g_page = c - 1; g_scroll = 0; auto_changed(); InvalidateRect(g_hwnd, nullptr, FALSE); } return; }
+    case PAGE_MENU: { static const wchar_t* n[7] = { L"プライマリーホイール", L"ログホイール", L"RGBミキサー", L"ディテールとソフトクリップ", L"ノイズ除去", L"エフェクト", L"自動" }; HMENU m = CreatePopupMenu(); for (int i : { 6, 0, 1, 2, 3, 4, 5 }) TrAppendMenu(m, MF_STRING | (i == g_page ? MF_CHECKED : 0), i + 1, n[i]); POINT q{ h.rc.left, h.rc.bottom }; ClientToScreen(g_hwnd, &q); int c = TrackPopupMenu(m, TPM_RETURNCMD, q.x, q.y, 0, g_hwnd, nullptr); DestroyMenu(m); if (c) { g_page = c - 1; g_scroll = 0; auto_changed(); InvalidateRect(g_hwnd, nullptr, FALSE); } return; }
     case TOGGLE: set_value(h.i, g_item[h.i].v == 0); flush(); return;
     case CHOICE: { int i = NRN + h.i / 8; set_value(i, h.i % 8); if (i == NRN && h.i % 8 && g_item[NRT].v == 0 && g_item[NRT + 1].v == 0 && !g_item[NRT].anim && !g_item[NRT + 1].anim) { set_value(NRT, 25); set_value(NRT + 1, 25); } flush(); return; } // 強さが0のままでは何も起きないので、控えめな値を入れる
     default: return;
@@ -648,6 +650,10 @@ static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 static COMMON_PLUGIN_TABLE g_table = { kTitle, L"カラーグレーディング パネル v1.9" };
 EXPORT COMMON_PLUGIN_TABLE* GetCommonPluginTable() { return &g_table; }
 EXPORT DWORD RequiredVersion() { return 2012200; }
+EXPORT void InitializeConfig(CONFIG_HANDLE* config) { g_config = config;
+    // プラグイン一覧に出る名前も言語設定に合わせる (静的なので寿命は気にしなくてよい)
+    static std::wstring name, info; name = Tr(kTitle); info = Tr(L"カラーグレーディング パネル v1.9"); g_table.name = name.c_str(); g_table.information = info.c_str();
+}
 EXPORT bool InitializePlugin(DWORD) { GdiplusStartupInput in; return GdiplusStartup(&g_gdip, &in, nullptr) == Ok; }
 EXPORT void UninitializePlugin() { page_unregister(); if (g_gdip) { delete g_disc; g_disc = nullptr; GdiplusShutdown(g_gdip); g_gdip = 0; } }
 EXPORT void RegisterPlugin(HOST_APP_TABLE* host) {
@@ -664,7 +670,7 @@ EXPORT void RegisterPlugin(HOST_APP_TABLE* host) {
     page_register(host, g_edit, g_inst);
     g_hwnd = CreateWindowExW(0, wc.lpszClassName, kTitle, WS_POPUP, 0, 0, 760, 420, nullptr, nullptr, g_inst, nullptr);
     if (!g_hwnd) return;
-    host->register_window_client(kTitle, g_hwnd);
+    host->register_window_client(Tr(kTitle), g_hwnd);
     // イベントは別スレッドから届くので、ウィンドウに通知するだけにする
     for (EVENT_TYPE t : { EVENT_TYPE::UPDATE_OBJECT, EVENT_TYPE::CHANGE_EDIT_FRAME, EVENT_TYPE::CHANGE_EDIT_SCENE, EVENT_TYPE::CHANGE_FOCUS_OBJECT })
         host->register_event_listener(t, nullptr, [](void*) { if (g_hwnd && !g_posted.exchange(true)) PostMessageW(g_hwnd, WM_REFRESH, 0, 0); });
