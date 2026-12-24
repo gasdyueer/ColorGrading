@@ -212,7 +212,7 @@ static void draw(Graphics& g, int W, int H) {
         SolidBrush bg(gray(17)); g.FillRectangle(&bg, g_view); g.SetClip(g_view); double fw, fh; frame_size(fw, fh);
         if (!g_img.empty() && g_imgObj == grade_object() && grade_object()) { Bitmap b(g_iw, g_ih, g_iw * 4, PixelFormat32bppRGB, (BYTE*)g_img.data()); double k = unit() / fh; PointF c = scr({ 0, 0 }); float iw = (float)(g_iW * k), ih = (float)(g_iH * k); ImageAttributes ia; ia.SetWrapMode(WrapModeTileFlipXY); g.SetInterpolationMode(InterpolationModeBilinear); g.DrawImage(&b, RectF(c.X - iw / 2, c.Y - ih / 2, iw, ih), 0, 0, (float)g_iw, (float)g_ih, UnitPixel, &ia); }
         if (on && g_outline) { for (int i = 0; i < (int)g_win.size(); i++) if (i != g_sel) draw_shape(g, seen(g_win[i]), false, s); if (w) { Win e = seen(*w); draw_shape(g, e, true, s); if (!g_job.on) draw_handles(g, e, s); } }
-        wchar_t pr[80]; swprintf(pr, 80, L"追跡中…  %d / %d コマ（Escで停止）", g_job.f - l.start + 1, l.end - l.start + 1);
+        wchar_t pr[80]; swprintf(pr, 80, Tr(L"追跡中…  %d / %d コマ（Escで停止）"), g_job.f - l.start + 1, l.end - l.start + 1);
         const wchar_t* m = g_job.on ? pr : !grade_object() ? L"タイムラインでオブジェクトを選択してください" : l.mixer ? L"ミキサーにウィンドウはありません。補正ノードを選んでください" : g_fail ? L"変更できませんでした（再生中・出力中、または選択が変わっています）" : !on ? L"上のボタンで図形を足すと、その範囲だけを調整できます" : g_win.empty() ? L"上のボタンで図形を足すと、その範囲だけを調整できます" : w && w->t == 'b' && !w->closed ? L"クリックで点を追加（ドラッグで曲線）。最初の点をクリックすると閉じます" : !g_note.empty() ? g_note.c_str() : w && g_frameMode && w->t ? L"フレーム: 図形を動かすと、このコマの位置だけを直します" : L"";
         if (*m) { RectF r(g_view.X, g_view.GetBottom() - 20 * s, g_view.Width, 20 * s); SolidBrush b(Color(210, 40, 38, 34)); g.FillRectangle(&b, r); text(g, f, m, r, WARN); } g.ResetClip();
     }
@@ -222,7 +222,7 @@ static void draw(Graphics& g, int W, int H) {
         for (int i = 0; i < (int)g_win.size(); i++, y += row) {
             Win& a = g_win[i]; bool sel = i == g_sel; RectF r(pad, y, sw - 2 * pad, row - 2 * s); SolidBrush b(gray(sel ? 60 : 44)); g.FillRectangle(&b, r); if (sel) { SolidBrush k(ACCENT); g.FillRectangle(&k, r.X, r.Y, 2 * s, r.Height); }
             RectF ic(r.X + 4 * s, r.Y, 26 * s, r.Height), mk(r.GetRight() - 24 * s, r.Y + 1 * s, 22 * s, r.Height - 2 * s), iv(mk.X - 32 * s, mk.Y, 30 * s, mk.Height), nm(ic.GetRight() + 2 * s, r.Y, iv.X - ic.GetRight() - 4 * s, r.Height);
-            icon(g, a.t, ic, a.on ? ACCENT : gray(105), s); std::wstring n = a.name.empty() ? std::wstring(type_name(a.t)) + L" " + std::to_wstring(i + 1) : widen(a.name); if (!a.tk.empty()) n = L"⌖ " + n; text(g, f, n.c_str(), nm, gray(a.on ? 220 : 120), StringAlignmentNear);
+            icon(g, a.t, ic, a.on ? ACCENT : gray(105), s); std::wstring n = a.name.empty() ? std::wstring(Tr(type_name(a.t))) + L" " + std::to_wstring(i + 1) : widen(a.name); if (!a.tk.empty()) n = L"⌖ " + n; text(g, f, n.c_str(), nm, gray(a.on ? 220 : 120), StringAlignmentNear);
             tab(g, f, L"反転", iv, a.inv, true, s); tab(g, f, a.sub ? L"－" : L"＋", mk, a.sub, true, s); hit(ICON, i, ic); hit(INVERT, i, iv); hit(MASK, i, mk); hit(ROW, i, r);
         }
         if (g_win.empty()) { text(g, f, L"ウィンドウなし", RectF(pad, y, sw - 2 * pad, row), gray(120)); y += row; } y += 6 * s;
@@ -271,9 +271,9 @@ static void close_curve(Win& w) { double W, H; frame_size(W, H); w.closed = true
 
 enum Cmd { C_VIEW = 1, C_RESET, C_RESETALL, C_DEL, C_COPY, C_PASTE, C_BEZIER, C_POINT, C_CORNER, C_FIT };
 static void menu(POINT p, bool canvas) {
-    const GradeLink& l = grade_link(); if (!l.id || g_job.on) return; Win* w = cur(); Handle h{}; bool pt = canvas && hit_handle(p, h, POINT_) && w && (w->t == 'p' || w->t == 'b'); HMENU m = CreatePopupMenu(); auto I = [&](int id, const wchar_t* t, bool on = true, bool ck = false) { AppendMenuW(m, MF_STRING | (on ? 0 : MF_GRAYED) | (ck ? MF_CHECKED : 0), id, t); };
-    if (pt) { I(C_POINT, L"この点を削除\t中クリック", (int)w->p.size() > 3); if (w->t == 'b') I(C_CORNER, L"角にする\tAlt+ダブルクリック", !w->p[h.i].corner()); AppendMenuW(m, MF_SEPARATOR, 0, nullptr); }
-    I(C_RESET, L"選択したウィンドウをリセット", w); I(C_RESETALL, L"すべてのウィンドウを削除", w); I(C_DEL, L"選択したウィンドウを削除\tDelete", w); AppendMenuW(m, MF_SEPARATOR, 0, nullptr); I(C_COPY, L"ウィンドウをコピー", w); I(C_PASTE, L"ウィンドウを貼り付け", g_hasCopy && (int)g_win.size() < pw::MAXWIN); I(C_BEZIER, L"ベジェカーブに変換", w && (w->t == 'c' || w->t == 'l' || w->t == 'p')); AppendMenuW(m, MF_SEPARATOR, 0, nullptr); I(C_VIEW, L"範囲を白黒で表示\tAlt+Shift+H", true, l.view == 1); I(C_FIT, L"映像を全体表示");
+    const GradeLink& l = grade_link(); if (!l.id || g_job.on) return; Win* w = cur(); Handle h{}; bool pt = canvas && hit_handle(p, h, POINT_) && w && (w->t == 'p' || w->t == 'b'); HMENU m = CreatePopupMenu(); auto I = [&](int id, const wchar_t* t, bool on = true, bool ck = false) { TrAppendMenu(m, MF_STRING | (on ? 0 : MF_GRAYED) | (ck ? MF_CHECKED : 0), id, t); };
+    if (pt) { I(C_POINT, L"この点を削除\t中クリック", (int)w->p.size() > 3); if (w->t == 'b') I(C_CORNER, L"角にする\tAlt+ダブルクリック", !w->p[h.i].corner()); TrAppendMenu(m, MF_SEPARATOR, 0, nullptr); }
+    I(C_RESET, L"選択したウィンドウをリセット", w); I(C_RESETALL, L"すべてのウィンドウを削除", w); I(C_DEL, L"選択したウィンドウを削除\tDelete", w); TrAppendMenu(m, MF_SEPARATOR, 0, nullptr); I(C_COPY, L"ウィンドウをコピー", w); I(C_PASTE, L"ウィンドウを貼り付け", g_hasCopy && (int)g_win.size() < pw::MAXWIN); I(C_BEZIER, L"ベジェカーブに変換", w && (w->t == 'c' || w->t == 'l' || w->t == 'p')); TrAppendMenu(m, MF_SEPARATOR, 0, nullptr); I(C_VIEW, L"範囲を白黒で表示\tAlt+Shift+H", true, l.view == 1); I(C_FIT, L"映像を全体表示");
     ClientToScreen(g_wnd, &p); int c = TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON, p.x, p.y, 0, g_wnd, nullptr); DestroyMenu(m); w = cur(); g_target = grade_link().id; if (!g_target) return;
     switch (c) {
     case C_VIEW: grade_set_view(grade_link().view == 1 ? 0 : 1); break;
@@ -290,7 +290,7 @@ static void menu(POINT p, bool canvas) {
 }
 
 static void track_menu(POINT p) {
-    Win* w = cur(); if (!w || w->tk.empty()) return; HMENU m = CreatePopupMenu(); AppendMenuW(m, MF_STRING, 1, L"このコマより後ろの追跡を消す"); AppendMenuW(m, MF_STRING, 2, L"このコマより前の追跡を消す"); AppendMenuW(m, MF_SEPARATOR, 0, nullptr); AppendMenuW(m, MF_STRING, 3, L"追跡をすべて消す（図形は今の位置に残す）"); ClientToScreen(g_wnd, &p); int c = TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON, p.x, p.y, 0, g_wnd, nullptr); DestroyMenu(m); w = cur(); if (!c || !w || w->tk.empty() || !grade_link().id) return;
+    Win* w = cur(); if (!w || w->tk.empty()) return; HMENU m = CreatePopupMenu(); TrAppendMenu(m, MF_STRING, 1, L"このコマより後ろの追跡を消す"); TrAppendMenu(m, MF_STRING, 2, L"このコマより前の追跡を消す"); TrAppendMenu(m, MF_SEPARATOR, 0, nullptr); TrAppendMenu(m, MF_STRING, 3, L"追跡をすべて消す（図形は今の位置に残す）"); ClientToScreen(g_wnd, &p); int c = TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON, p.x, p.y, 0, g_wnd, nullptr); DestroyMenu(m); w = cur(); if (!c || !w || w->tk.empty() || !grade_link().id) return;
     g_target = grade_link().id; g_note.clear(); int f = stored(*w, shown_frame()); if (c == 1) tk::cut_after(w->tk, f); if (c == 2) tk::cut_before(w->tk, f); if (c == 3) { Win e = seen(*w); clamp_all(e); *w = e; } commit();
 }
 static void press(POINT p, bool dbl, bool ctrl, bool alt) {
@@ -365,7 +365,7 @@ static LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 
 void window_register(HOST_APP_TABLE* host, EDIT_HANDLE* edit, HINSTANCE inst) {
     g_ed = edit; g_start = GetTickCount() - kLost; WNDCLASSEXW wc{ sizeof(wc) }; wc.style = CS_DBLCLKS; wc.lpszClassName = L"ColorGradeWindow"; wc.lpfnWndProc = proc; wc.hInstance = inst; wc.hCursor = LoadCursorW(nullptr, IDC_ARROW); if (!RegisterClassExW(&wc)) return;
-    HWND h = CreateWindowExW(0, wc.lpszClassName, kName, WS_POPUP, 0, 0, 760, 400, nullptr, nullptr, inst, nullptr); if (!h) return; g_wnd = h; host->register_window_client(kName, h);
+    HWND h = CreateWindowExW(0, wc.lpszClassName, kName, WS_POPUP, 0, 0, 760, 400, nullptr, nullptr, inst, nullptr); if (!h) return; g_wnd = h; host->register_window_client(Tr(kName), h);
     for (EVENT_TYPE e : { EVENT_TYPE::UPDATE_OBJECT, EVENT_TYPE::CHANGE_EDIT_FRAME, EVENT_TYPE::CHANGE_EDIT_SCENE, EVENT_TYPE::CHANGE_EDIT_STATE, EVENT_TYPE::CHANGE_FOCUS_OBJECT })
         host->register_event_listener(e, nullptr, [](void*) { HWND h = g_wnd; if (h && !g_posted.exchange(true)) PostMessageW(h, WM_CHANGED, 0, 0); });
 }

@@ -13,6 +13,7 @@
 #include <string>
 #include "sdk/plugin2.h"
 #include "node_core.h"
+#include "l10n.h"
 
 bool host_ready(); // 本体の準備が済んだか。起動の途中 (新しいスクリプトの確認窓が出ている間など) に編集情報を尋ねると本体が落ちるので、尋ねる前に必ず確かめる
 bool host_editing(); // 編集中か (再生・出力中や、準備が済む前は false)
@@ -24,7 +25,7 @@ inline RECT to_rect(Gdiplus::RectF r) { return { (LONG)r.X, (LONG)r.Y, (LONG)cei
 inline void text(Gdiplus::Graphics& g, const Gdiplus::Font& f, const wchar_t* s, Gdiplus::RectF r, Gdiplus::Color c, Gdiplus::StringAlignment a = Gdiplus::StringAlignmentCenter) {
     using namespace Gdiplus;
     StringFormat sf(StringFormatFlagsNoWrap); sf.SetAlignment(a); sf.SetLineAlignment(StringAlignmentCenter); sf.SetTrimming(StringTrimmingEllipsisCharacter);
-    SolidBrush b(c); g.DrawString(s, -1, &f, r, &sf, &b);
+    SolidBrush b(c); g.DrawString(Tr(s), -1, &f, r, &sf, &b);
 }
 // 切り替えボタン: 選択中は白い文字と赤い下線
 inline void tab(Gdiplus::Graphics& g, const Gdiplus::Font& f, const wchar_t* s, Gdiplus::RectF r, bool active, bool on, float u, Gdiplus::Color c = Gdiplus::Color(0, 0, 0, 0)) {

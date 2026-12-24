@@ -75,4 +75,4 @@ static void pick(SCRIPT_MODULE_PARAM* p) { int w = p->get_param_int(1), h = p->g
 static void thumb(SCRIPT_MODULE_PARAM* p) { int64_t id = (int64_t)p->get_param_double(0); thumb_put(id, p->get_param_data(1), p->get_param_int(2), p->get_param_int(3)); if (id < -100) qualifier_image(); else thumbs_changed(); }
 static SCRIPT_MODULE_FUNCTION g_func[] = { { L"load", load }, { L"size", size }, { L"live", live }, { L"want", want }, { L"thumb", thumb }, { L"pick", pick }, { L"short", shortage }, { nullptr, nullptr } };
 static SCRIPT_MODULE_TABLE g_table = { L"カラーグレーディング LUT読み込み", g_func };
-void lut_register(HOST_APP_TABLE* host) { host->register_script_module_name(&g_table, L"ColorGradeModule"); }
+void lut_register(HOST_APP_TABLE* host) { static wchar_t name[128]; wcsncpy_s(name, Tr(L"カラーグレーディング LUT読み込み"), _TRUNCATE); g_table.information = name; host->register_script_module_name(&g_table, L"ColorGradeModule"); }
