@@ -467,7 +467,7 @@ static void draw(Graphics& g, int W, int H) {
     g_hits.erase(std::remove_if(g_hits.begin(), g_hits.end(), [&](Hit& h) { return h.rc.bottom <= head; }), g_hits.end());
     size_t body = g_hits.size(); static const wchar_t* pn[7] = { L"ホイール", L"ログ", L"ミキサー", L"ディテール", L"ノイズ", L"エフェクト", L"自動" }; static const float pw[7] = { 50, 32, 50, 58, 38, 58, 34 }; const bool tabs = W >= 616 * s; const float tw = (tabs ? 336 : 28) * s; float x = pad, by = 4 * s, bh2 = head - 8 * s;
     if (!g_graph.n.empty()) {
-        const ng::Node* a = g_graph.get(grade_current()); wchar_t t[32]; swprintf(t, 32, Tr(L"ノード %02d"), a ? g_graph.number(a->id) : 0); std::wstring name = !a ? L"" : a->mixer() ? Tr(L"ミキサー") : a->label.empty() ? t : std::wstring(t) + L"  " + widen(a->label);
+        const ng::Node* a = g_graph.get(grade_current()); wchar_t t[32]; swprintf(t, 32, Tr(L"ノード %02d"), a ? g_graph.number(a->id) : 0); std::wstring name = !a ? L"" : a->mixer() ? Tr(L"ミキサー") : a->label.empty() ? t : std::wstring(t) + L"  " + Tr(widen(a->label).c_str());
         button(g, small_, L"◀", RectF(x, by, 18 * s, bh2), PREV, 0, true); x += 20 * s; button(g, small_, L"▶", RectF(x, by, 18 * s, bh2), NEXT, 0, true); x += 22 * s;
         RectF mb; g.MeasureString(name.c_str(), -1, &font, PointF(0, 0), &mb); float nw = std::min(mb.Width + 3 * s, std::clamp(W - x - 136 * s - tw, 50 * s, 220 * s)); text(g, font, name.c_str(), RectF(x, by, nw, bh2), gray(225), StringAlignmentNear); x += nw + 2 * s; // ＋は名前のすぐ右
         button(g, small_, L"＋", RectF(x, by, 22 * s, bh2), ADD, 0, true); x += 30 * s;

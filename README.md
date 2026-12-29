@@ -65,9 +65,9 @@ MIT License です。無料で使えます。
 
 ## 简体中文 (zh-CN)
 
-本分支在原版基础上加入了简体中文翻译。面板插件已接入 AviUtl2 的语言接口（`config->translate`），界面会跟随 AviUtl2 的语言设置自动切换。
+本分支在原版基础上加入了简体中文翻译（已同步上游 v1.9，含新增的「自动」调色页）。面板插件已接入 AviUtl2 的语言接口（`config->translate`），界面会跟随 AviUtl2 的语言设置自动切换。
 
 - `Language\zh.ColorGradePanel.aul2` … 面板界面（色轮、曲线、节点编辑器、窗口面板、限定器、示波器等）
 - `Language\zh.カラーグレーディング.aul2` … 效果脚本的滤镜名与参数名
 
-安装方式同原版：把 `Plugin`、`Script`、`Language` 三个文件夹放进 `C:\ProgramData\aviutl2`，并确认 AviUtl2 的语言设置为「简体中文」。也可以直接到 [Releases](https://github.com/gasdyueer/ColorGrading/releases) 下载 `ColorGrading_v1.7-zh.au2pkg.zip`，拖到 AviUtl2 的预览画面上即可安装。想改某个词时，直接改这两个 `.aul2` 等号右侧的文字即可（同一个词在脚本和面板的两份文件里要一起改，名字才能对上）。
+安装方式同原版：把 `Plugin`、`Script`、`Language` 三个文件夹放进 `C:\ProgramData\aviutl2`，并确认 AviUtl2 的语言设置为「简体中文」。也可以直接到 [Releases](https://github.com/gasdyueer/ColorGrading/releases) 下载 `ColorGrading_v1.9-zh.au2pkg.zip`，拖到 AviUtl2 的预览画面上即可安装。想改某个词时，直接改这两个 `.aul2` 等号右侧的文字即可（同一个词在脚本和面板的两份文件里要一起改，名字才能对上）。
